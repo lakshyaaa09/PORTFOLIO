@@ -1,0 +1,20 @@
+@keyframes avatarIdleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.floatContainer {
+  animation: avatarIdleFloat 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floatContainer {
+    animation: none;
+  }
+}

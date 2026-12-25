@@ -1,0 +1,44 @@
+{
+  "originalAvatar": {
+    "file": "original-avatar.png",
+    "dimensions": "2000x2000",
+    "purpose": "High-resolution primary avatar base with transparent background"
+  },
+  "sourceSheet": "avatar-expressions.png",
+  "sourceDimensions": { "width": 1536, "height": 1024 },
+  "notes": [
+    "All assets extracted at 1:1 native pixel resolution without stretching or distortion.",
+    "Outer white background removed via edge-seeded flood fill so internal eye sclera and teeth remain opaque."
+  ],
+  "expressions": [
+    { "file": "expression-normal.png", "label": "Normal", "dimensions": "187x305", "purpose": "Neutral resting facial expression" },
+    { "file": "expression-big-smile.png", "label": "Big Smile", "dimensions": "198x307", "purpose": "Wide open smile expression" },
+    { "file": "expression-wink-right.png", "label": "Wink (Right)", "dimensions": "198x305", "purpose": "Right eye winking expression" },
+    { "file": "expression-wink-left.png", "label": "Wink (Left)", "dimensions": "198x305", "purpose": "Left eye winking expression" },
+    { "file": "expression-surprised.png", "label": "Surprised", "dimensions": "198x297", "purpose": "Wide-eyed surprised expression" },
+    { "file": "expression-laughing.png", "label": "Laughing", "dimensions": "198x301", "purpose": "Laughing with closed eyes expression" },
+    { "file": "expression-sad.png", "label": "Sad", "dimensions": "198x297", "purpose": "Sad / concerned expression" },
+    { "file": "expression-angry.png", "label": "Angry", "dimensions": "194x297", "purpose": "Furrowed brow / angry expression" }
+  ],
+  "eyeballsAndPupils": [
+    { "file": "eye-left-white.png", "label": "Left Eye (White)", "dimensions": "168x90", "purpose": "Left eye sclera + iris/pupil base" },
+    { "file": "eye-right-white.png", "label": "Right Eye (White)", "dimensions": "161x87", "purpose": "Right eye sclera + iris/pupil base" },
+    { "file": "pupil-left.png", "label": "Left Pupil", "dimensions": "69x67", "purpose": "Standalone left iris/pupil for cursor tracking" },
+    { "file": "pupil-right.png", "label": "Right Pupil", "dimensions": "69x67", "purpose": "Standalone right iris/pupil for cursor tracking" }
+  ],
+  "pupilDirections": [
+    { "file": "pupil-dir-left.png", "direction": "Left", "dimensions": "51x49", "purpose": "Pupil looking left" },
+    { "file": "pupil-dir-left-up.png", "direction": "Left-Up", "dimensions": "49x48", "purpose": "Pupil looking up-left" },
+    { "file": "pupil-dir-up.png", "direction": "Up", "dimensions": "51x49", "purpose": "Pupil looking up" },
+    { "file": "pupil-dir-right-up.png", "direction": "Right-Up", "dimensions": "50x49", "purpose": "Pupil looking up-right" },
+    { "file": "pupil-dir-right.png", "direction": "Right", "dimensions": "50x49", "purpose": "Pupil looking right" },
+    { "file": "pupil-dir-right-down.png", "direction": "Right-Down", "dimensions": "48x48", "purpose": "Pupil looking down-right" },
+    { "file": "pupil-dir-down.png", "direction": "Down", "dimensions": "48x47", "purpose": "Pupil looking down" },
+    { "file": "pupil-dir-left-down.png", "direction": "Left-Down", "dimensions": "48x45", "purpose": "Pupil looking down-left" }
+  ],
+  "eyeStates": [
+    { "file": "eyes-open.png", "state": "Open", "dimensions": "286x100", "purpose": "Open eyes & brows pair" },
+    { "file": "eyes-half-closed.png", "state": "Half Closed", "dimensions": "282x98", "purpose": "Mid-blink / relaxed eyelids pair" },
+    { "file": "eyes-closed.png", "state": "Closed", "dimensions": "263x98", "purpose": "Fully closed blink state pair" }
+  ]
+}
