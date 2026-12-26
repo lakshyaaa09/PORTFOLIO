@@ -170,7 +170,7 @@ export default function LightRays({
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.max(1, Math.floor(rect.width * dpr));
       const h = Math.max(1, Math.floor(rect.height * dpr));
       canvas.width = w;
@@ -190,10 +190,13 @@ export default function LightRays({
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
+    let isVisible = true;
     let rafId = 0;
     const start = performance.now();
 
     const render = (now: number) => {
+      rafId = 0;
+      if (!isVisible && !prefersReducedMotion) return;
       const elapsed = (now - start) / 1000;
       mouse.cx += (mouse.tx - mouse.cx) * 0.06;
       mouse.cy += (mouse.ty - mouse.cy) * 0.06;
@@ -204,15 +207,30 @@ export default function LightRays({
       gl.uniform2f(uMouse, mouse.cx, mouse.cy);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      if (!prefersReducedMotion) {
+      if (!prefersReducedMotion && isVisible) {
+        const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !rafId && !prefersReducedMotion) {
         rafId = window.requestAnimationFrame(render);
+      }
+    }, { threshold: 0.01 });
+    observer.observe(container);
+    rafId = window.requestAnimationFrame(render);
       }
     };
 
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !rafId && !prefersReducedMotion) {
+        rafId = window.requestAnimationFrame(render);
+      }
+    }, { threshold: 0.01 });
+    observer.observe(container);
     rafId = window.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       gl.deleteBuffer(buffer);
