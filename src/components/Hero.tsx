@@ -96,13 +96,6 @@ export default function Hero() {
             </span>
           ))}
         </h1>
-
-        <p
-          data-hero-sub
-          className="mx-auto mt-5 font-mono text-[11px] uppercase tracking-[0.28em] text-[#A3B0BB]/75 sm:mt-6 sm:text-xs"
-        >
-          Creative Developer · Design &amp; Motion
-        </p>
       </div>
 
       {/* SUBTLE BOTTOM SCROLL CUE */}
