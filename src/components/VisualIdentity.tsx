@@ -13,12 +13,20 @@ const WORDS = ["VISUAL", "IDENTITY"] as const;
 export default function VisualIdentity() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
-  const scrollStateRef = useRef({ progress: 0 });
+  const scrollStateRef = useRef({
+    rotY: 0,
+    rotX: 0,
+    coreRotY: 0,
+    cameraZ: 7,
+    torusOpacity: 0.06,
+    coreOpacity: 0.1,
+  });
 
-  // Subtle Three.js architectural backdrop synced to scroll & pointer
+  // Three.js architectural backdrop driven by GSAP's unified ticker & quickTo
   useEffect(() => {
     const container = canvasContainerRef.current;
-    if (!container) return;
+    const section = sectionRef.current;
+    if (!container || !section) return;
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -44,7 +52,7 @@ export default function VisualIdentity() {
     );
     camera.position.set(0, 0, 7);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
@@ -53,7 +61,7 @@ export default function VisualIdentity() {
     scene.add(group);
 
     // Primary architectural wireframe ring
-    const torusGeo = new THREE.TorusGeometry(2.1, 0.42, 14, 48);
+    const torusGeo = new THREE.TorusGeometry(2.1, 0.42, 12, 36);
     const torusEdges = new THREE.EdgesGeometry(torusGeo);
     const torusMat = new THREE.LineBasicMaterial({
       color: 0xa3b0bb,
@@ -74,12 +82,20 @@ export default function VisualIdentity() {
     const coreWire = new THREE.LineSegments(coreEdges, coreMat);
     group.add(coreWire);
 
-    const pointer = { targetX: 0, targetY: 0, currentX: 0, currentY: 0 };
+    const pointer = { x: 0, y: 0 };
+    const quickPointerX = gsap.quickTo(pointer, "x", {
+      duration: 0.6,
+      ease: "power3.out",
+    });
+    const quickPointerY = gsap.quickTo(pointer, "y", {
+      duration: 0.6,
+      ease: "power3.out",
+    });
 
     const handlePointerMove = (e: PointerEvent) => {
       if (prefersReducedMotion) return;
-      pointer.targetX = ((e.clientX / window.innerWidth) * 2 - 1) * 0.25;
-      pointer.targetY = (-(e.clientY / window.innerHeight) * 2 + 1) * 0.2;
+      quickPointerX(((e.clientX / window.innerWidth) * 2 - 1) * 0.25);
+      quickPointerY((-(e.clientY / window.innerHeight) * 2 + 1) * 0.2);
     };
 
     const handleResize = () => {
@@ -88,7 +104,7 @@ export default function VisualIdentity() {
       const h = Math.max(container.clientHeight, 1);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(w, h);
     };
 
@@ -97,40 +113,47 @@ export default function VisualIdentity() {
     });
     window.addEventListener("resize", handleResize);
 
-    let rafId = 0;
-    const clock = new THREE.Clock();
+    let isVisible = true;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry?.isIntersecting ?? true;
+      },
+      { rootMargin: "200px 0px" }
+    );
+    observer.observe(section);
 
-    const tick = () => {
-      const elapsed = clock.getElapsedTime();
-      const scrollP = scrollStateRef.current.progress;
+    let idleTime = 0;
 
-      pointer.currentX += (pointer.targetX - pointer.currentX) * 0.06;
-      pointer.currentY += (pointer.targetY - pointer.currentY) * 0.06;
+    const renderFrame = (_time: number, deltaTime: number) => {
+      if (!isVisible) return;
+
+      const s = scrollStateRef.current;
 
       if (!prefersReducedMotion) {
-        group.rotation.y =
-          elapsed * 0.12 + pointer.currentX + scrollP * Math.PI * 1.1;
-        group.rotation.x =
-          0.35 + elapsed * 0.06 - pointer.currentY + scrollP * 0.65;
-        coreWire.rotation.y = -elapsed * 0.2 - scrollP * 1.3;
-        coreWire.rotation.z = elapsed * 0.1;
+        idleTime += Math.min(deltaTime, 50) * 0.001;
+        group.rotation.y = idleTime * 0.12 + pointer.x + s.rotY;
+        group.rotation.x = 0.35 + idleTime * 0.06 - pointer.y + s.rotX;
+        coreWire.rotation.y = -idleTime * 0.2 + s.coreRotY;
+        coreWire.rotation.z = idleTime * 0.1;
       }
 
-      camera.position.z = 7 - scrollP * 1.8;
-      torusMat.opacity = 0.06 + Math.sin(scrollP * Math.PI) * 0.14;
-      coreMat.opacity = 0.1 + Math.sin(scrollP * Math.PI) * 0.18;
+      camera.position.z = s.cameraZ;
+      torusMat.opacity = s.torusOpacity;
+      coreMat.opacity = s.coreOpacity;
 
       renderer?.render(scene, camera);
-
-      if (!prefersReducedMotion) {
-        rafId = window.requestAnimationFrame(tick);
-      }
     };
 
-    tick();
+    if (prefersReducedMotion) {
+      renderFrame(0, 0);
+    } else {
+      gsap.ticker.add(renderFrame);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      gsap.ticker.remove(renderFrame);
+      gsap.killTweensOf(pointer);
+      observer.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("resize", handleResize);
 
@@ -187,9 +210,6 @@ export default function VisualIdentity() {
           scrub: 1,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            scrollStateRef.current.progress = self.progress;
-          },
         },
       });
 
@@ -222,6 +242,42 @@ export default function VisualIdentity() {
 
       // 3. Subtle hold at the end of the pin
       timeline.to({}, { duration: 0.4 });
+
+      // 4. Drive the 3D ring & core along the same scrubbed master timeline
+      const totalDuration = timeline.duration();
+      timeline.to(
+        scrollStateRef.current,
+        {
+          rotY: Math.PI * 1.1,
+          rotX: 0.65,
+          coreRotY: -1.3,
+          cameraZ: 5.2,
+          duration: totalDuration,
+          ease: "none",
+        },
+        0
+      );
+      timeline
+        .to(
+          scrollStateRef.current,
+          {
+            torusOpacity: 0.2,
+            coreOpacity: 0.28,
+            duration: totalDuration * 0.5,
+            ease: "sine.inOut",
+          },
+          0
+        )
+        .to(
+          scrollStateRef.current,
+          {
+            torusOpacity: 0.06,
+            coreOpacity: 0.1,
+            duration: totalDuration * 0.5,
+            ease: "sine.inOut",
+          },
+          totalDuration * 0.5
+        );
     },
     { scope: sectionRef }
   );
@@ -236,7 +292,7 @@ export default function VisualIdentity() {
       <div
         ref={canvasContainerRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
       />
 
       {/* TOP SECTION INDEX */}
